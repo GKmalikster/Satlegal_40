@@ -3998,7 +3998,7 @@ function _authOnSuccess(userData, token){
       setTimeout(()=>{genReport(_rUid,JSON.parse(localStorage.getItem('sl_user_session')||'{}'));showStep(6);},400);
     } else {
       toast('✅ Logged in! Proceeding to payment…');
-      setTimeout(()=>initiateRazorpayPayment(W.selectedPlan,W.selectedPlanAmt),400);
+      setTimeout(()=>initiatePayment(W.selectedPlan,W.selectedPlanAmt),400);
     }
   }
 }
@@ -4178,12 +4178,10 @@ function generateSignupCaptcha(){}
 function authOtpKey(){}
 function authGetOtp(){return '';}
 
-/* ════ QR / UPI PAYMENT ════ */
-async function initiateRazorpayPayment(plan,amt){
-  // Map plan to API type
+/* ════ PAYU PAYMENT ════ */
+async function initiatePayment(plan,amt){
   const planType=typeof plan==='object'?(plan.type||'report'):plan;
-  const apiType=(planType==='consult')?'consultation':planType; // API expects 'report' or 'consultation'
-  const amount=amt||(apiType==='consultation'?2499:499);
+  const apiType=(planType==='consult')?'consultation':planType;
 
   toast('Creating your order…');
   try{
@@ -4193,28 +4191,34 @@ async function initiateRazorpayPayment(plan,amt){
     const lawsSelected=Array.isArray(sess.applicableLaws)
       ?sess.applicableLaws.map(l=>l.caseType||l.actName||'').filter(Boolean)
       :[];
+    // Pull user's name/email/phone from session for PayU
+    const user=JSON.parse(localStorage.getItem('sl_user')||'{}');
     const r=await fetch('/api/payment/create',{
       method:'POST',
       headers:{'Content-Type':'application/json',...(tok?{'Authorization':'Bearer '+tok}:{})},
-      body:JSON.stringify({type:apiType,amount,inquiryId,lawsSelected})
+      body:JSON.stringify({
+        type:apiType,inquiryId,lawsSelected,
+        name:user.name||'',email:user.email||'',phone:user.phone||''
+      })
     });
     const data=await r.json();
-    if(data.success&&data.orderId){
-      // Store pending info locally in case user navigates back
+    if(data.success&&data.payuParams){
+      // Store PayU params in sessionStorage for qr.html to pick up
+      try{sessionStorage.setItem('sl_payu_params',JSON.stringify(data.payuParams));}catch(e){}
       try{localStorage.setItem('sl_pending_payment',JSON.stringify({orderId:data.orderId,amount:data.amount,type:apiType,createdAt:Date.now()}));}catch(e){}
-      // GA4: payment page viewed
-      if(typeof gtag==='function') gtag('event','payment_page_viewed',{amount:data.amount,type:apiType});
-      window.location.href='/payment/qr.html?orderId='+encodeURIComponent(data.orderId)+'&amount='+data.amount+'&type='+apiType;
+      if(typeof gtag==='function') gtag('event','payment_initiated',{amount:data.amount,type:apiType});
+      window.location.href='/payment/qr.html';
     } else {
-      toast(data.message||'Could not create order. Please try again.','err');
+      toast(data.message||'Could not initiate payment. Please try again.','err');
     }
   } catch(e){
     toast('Network error. Please check your connection and try again.','err');
-    console.error('[QR payment]',e);
+    console.error('[PayU payment]',e);
   }
 }
 
-/* _openRazorpay kept as no-op stub so any stale references don't throw */
+/* Keep old name as alias so any stale calls still work */
+function initiateRazorpayPayment(plan,amt){ return initiatePayment(plan,amt); }
 function _openRazorpay(){}
 
 /* ── CMS banner + deep-link plan handler ── */

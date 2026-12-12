@@ -219,26 +219,44 @@ module.exports = async function handler(req, res) {
   // Default: overview stats
   try {
     await connectDB();
-    const { User, LawyerProfile, CaseInquiry, LawyerLead, SearchQuery } = getModels();
+    const { User, LawyerProfile, CaseInquiry, LawyerLead, SearchQuery, Payment } = getModels();
 
     const [totalUsers, totalLawyers, pendingLawyers, approvedLawyers,
-           totalInquiries, totalLeads, totalSearches, recentUsers] = await Promise.all([
+           totalInquiries, totalLeads, totalSearches, recentUsers,
+           endUsers, verifiedPayments, consultPayments, revenueAgg] = await Promise.all([
       User.countDocuments(),
       User.countDocuments({ role: 'lawyer' }),
-      LawyerProfile.countDocuments({ status: 'pending' }),
+      LawyerProfile.countDocuments({ status: { $in: ['pending', 'pending_review'] } }),
       LawyerProfile.countDocuments({ status: 'approved' }),
       CaseInquiry.countDocuments(),
       LawyerLead.countDocuments(),
       SearchQuery.countDocuments(),
       User.find({ role: { $in: ['user', 'end_user', 'tester'] } })
         .sort({ createdAt: -1 }).limit(5)
-        .select('name email createdAt state gender userType')
+        .select('name email createdAt state gender userType'),
+      User.countDocuments({ role: { $in: ['user', 'end_user', 'tester'] } }),
+      Payment.countDocuments({ status: 'verified' }),
+      Payment.countDocuments({ status: 'verified', type: 'consultation' }),
+      Payment.aggregate([
+        { $match: { status: 'verified' } },
+        { $group: { _id: null, total: { $sum: '$amount' } } }
+      ])
     ]);
+
+    const totalRevenue = revenueAgg[0]?.total || 0;
+    // Lead funnel — computed from MongoDB (not browser localStorage)
+    const funnel = {
+      query:        totalSearches,
+      analysis:     totalInquiries,
+      signup:       endUsers,
+      payment:      verifiedPayments,
+      consultation: consultPayments
+    };
 
     return res.json({
       success: true,
       stats: { totalUsers, totalLawyers, pendingLawyers, approvedLawyers,
-               totalInquiries, totalLeads, totalSearches },
+               totalInquiries, totalLeads, totalSearches, totalRevenue, funnel },
       recentUsers
     });
   } catch (err) {

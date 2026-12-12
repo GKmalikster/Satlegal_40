@@ -65,7 +65,8 @@ main{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 
       <div class="order-row"><span class="label">Order ID</span><span class="value" id="orderId">—</span></div>
       <div class="order-row"><span class="label">Plan</span><span class="value" id="planName">—</span></div>
       <div class="order-row"><span class="label">Date</span><span class="value" id="payDate">—</span></div>
-      <div class="order-row"><span class="label">Payment Method</span><span class="value">Razorpay</span></div>
+      <div class="order-row"><span class="label">PayU Ref</span><span class="value" id="mihpayid">—</span></div>
+      <div class="order-row"><span class="label">Payment Method</span><span class="value">PayU</span></div>
       <div class="order-row"><span class="label">Amount Paid</span><span class="value" id="amtPaid" style="color:var(--gr-500)">—</span></div>
     </div>
 
@@ -78,19 +79,28 @@ main{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 
 </main>
 
 <script>
+// PayU callback params arrive as URL query params (backend redirects here)
+const sp = new URLSearchParams(location.search);
+const orderId  = sp.get('orderId')  || '';
+const mihpayid = sp.get('mihpayid') || '';
+const amount   = sp.get('amount')   || '';
+const type     = sp.get('type')     || 'report';
+
+// Fallback: also check localStorage from old flow
 let payment={},user={};
 try{payment=JSON.parse(localStorage.getItem('sl_payment')||'{}')}catch(e){}
 try{user=JSON.parse(localStorage.getItem('sl_user')||'{}')}catch(e){}
 
-const plan=payment.plan||new URLSearchParams(location.search).get('plan')||'report';
-const amt=payment.amt||new URLSearchParams(location.search).get('amt')||499;
-const payId=payment.paymentId||'—';
+const plan = type || payment.plan || 'report';
+const amt  = amount || payment.amt || (plan === 'consultation' ? 2499 : 499);
+const payId = orderId || payment.paymentId || '—';
 
-document.getElementById('orderId').textContent=payId;
-document.getElementById('planName').textContent=plan==='consult'?'Expert Consultation (₹2,499)':'Digital Legal Report (₹499)';
-document.getElementById('payDate').textContent=payment.paidAt?new Date(payment.paidAt).toLocaleString('en-IN',{dateStyle:'long',timeStyle:'short'}):new Date().toLocaleString('en-IN',{dateStyle:'long',timeStyle:'short'});
-document.getElementById('amtPaid').textContent='₹'+amt+' (incl. GST)';
-document.getElementById('invoiceLink').href='invoice.html?id='+payId;
+document.getElementById('orderId').textContent = payId;
+document.getElementById('mihpayid').textContent = mihpayid || '—';
+document.getElementById('planName').textContent = plan === 'consultation' ? 'Expert Consultation (₹2,499)' : 'Digital Legal Report (₹499)';
+document.getElementById('payDate').textContent  = new Date().toLocaleString('en-IN',{dateStyle:'long',timeStyle:'short'});
+document.getElementById('amtPaid').textContent  = '₹' + parseInt(amt).toLocaleString('en-IN') + ' (incl. GST)';
+document.getElementById('invoiceLink').href = 'invoice.html?id=' + payId;
 
 if(plan==='consult'){
   document.getElementById('successTitle').textContent='Payment Received!';

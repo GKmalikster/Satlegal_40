@@ -350,7 +350,8 @@ const PaymentSchema = new mongoose.Schema({
   inquiryId:    { type: String, default: null },                     // linked CaseInquiry
   lawyerId:     { type: mongoose.Schema.Types.ObjectId, ref: 'LawyerProfile', default: null },
   lawsSelected: [String],
-  utrNumber:    { type: String, default: null, index: true },       // UPI Transaction Ref entered by user
+  utrNumber:    { type: String, default: null, index: true },       // legacy UPI UTR (manual flow)
+  payu_mihpayid: { type: String, default: null, index: true },     // PayU transaction reference
   status:       { type: String, enum: ['pending','verified','rejected','refunded'], default: 'pending', index: true },
   verifiedBy:   { type: String, default: null },                    // admin email
   verifiedAt:   { type: Date,   default: null },

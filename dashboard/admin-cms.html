@@ -3716,6 +3716,16 @@ function fmt(n){return n>=1e7?'₹'+(n/1e7).toFixed(1)+'Cr':n>=1e5?'₹'+(n/1e5)
 function timeSince(ts){const s=Math.floor((Date.now()-new Date(ts).getTime())/1000);if(s<60)return s+'s ago';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago';}
 function escHtml(t){return(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 
+function _renderFunnel(counts){
+  const stageOrder=['query','analysis','signup','payment','consultation'];
+  const stageColors={query:'#9CA3AF',analysis:'#F59E0B',signup:'#3B82F6',payment:'#10B981',consultation:'#8B5CF6'};
+  const stageLabels={query:'Query',analysis:'Analysis',signup:'Signup',payment:'Payment',consultation:'Consult'};
+  const max=Math.max(1,...stageOrder.map(s=>counts[s]||0));
+  const fEl=document.getElementById('dash-funnel');
+  if(!fEl)return;
+  fEl.innerHTML=stageOrder.map(s=>{const c=counts[s]||0;return `<div style="flex:1;text-align:center;padding:12px 6px;border-right:1px solid var(--border)"><div style="font-size:22px;font-weight:900;color:${stageColors[s]}">${c}</div><div style="font-size:10px;color:var(--text-light);text-transform:uppercase;margin-top:3px">${stageLabels[s]}</div><div style="height:4px;background:${stageColors[s]};border-radius:2px;margin-top:6px;width:${Math.max(8,Math.round(c/max*100))}%;margin-left:auto;margin-right:auto"></div></div>`;}).join('');
+}
+
 function loadDashboard(){
   try{
     const sales=JSON.parse(localStorage.getItem('sl_sales')||'[]');
@@ -3749,22 +3759,18 @@ function loadDashboard(){
             const ku=document.getElementById('dash-kpi-users');
             const kf=document.getElementById('dash-kpi-firms');
             if(kq)kq.textContent=s.totalSearches||0;
-            if(kr)kr.textContent=fmt(revenue); // Revenue once Razorpay is live
+            if(kr)kr.textContent=fmt(s.totalRevenue||0); // verified payments from MongoDB
             if(ku)ku.textContent=s.totalUsers||0;
             if(kf)kf.textContent=s.approvedLawyers||s.totalLawyers||0;
+            if(s.funnel)_renderFunnel(s.funnel);
           } else if(data===null){ /* already handled */ } else { _kpiZero(); }
         })
         .catch(()=>{ _kpiZero(); });
     } else { _kpiZero(); }
-    // Funnel
-    const stageOrder=['query','analysis','signup','payment','consultation'];
-    const stageColors={query:'#9CA3AF',analysis:'#F59E0B',signup:'#3B82F6',payment:'#10B981',consultation:'#8B5CF6'};
-    const stageLabels={query:'Query',analysis:'Analysis',signup:'Signup',payment:'Payment',consultation:'Consult'};
-    const stageCounts={};stageOrder.forEach(s=>stageCounts[s]=0);
-    leads.forEach(l=>{if(l.stage&&stageCounts[l.stage]!==undefined)stageCounts[l.stage]++;});
-    const total=leads.length||1;
-    const fEl=document.getElementById('dash-funnel');
-    if(fEl)fEl.innerHTML=stageOrder.map(s=>`<div style="flex:1;text-align:center;padding:12px 6px;border-right:1px solid var(--border)"><div style="font-size:22px;font-weight:900;color:${stageColors[s]}">${stageCounts[s]}</div><div style="font-size:10px;color:var(--text-light);text-transform:uppercase;margin-top:3px">${stageLabels[s]}</div><div style="height:4px;background:${stageColors[s]};border-radius:2px;margin-top:6px;width:${Math.max(8,Math.round(stageCounts[s]/total*100))}%;margin-left:auto;margin-right:auto"></div></div>`).join('');
+    // Funnel — rendered from MongoDB stats (see _renderFunnel); localStorage leads only as offline fallback
+    const _fb={query:0,analysis:0,signup:0,payment:0,consultation:0};
+    leads.forEach(l=>{if(l.stage&&_fb[l.stage]!==undefined)_fb[l.stage]++;});
+    _renderFunnel(_fb);
     // Top laws — fetch from MongoDB analytics
     const tlEl=document.getElementById('dash-top-laws');
     if(tlEl&&tok){

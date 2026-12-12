@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-JPY1DTFZQN"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-JPY1DTFZQN');</script>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Payment Failed — SatLegal</title>
+<style>
+:root{--sf-500:#FF9933;--gr-500:#138808;--gr-700:#145214;--gr-800:#0D3D0D;--gr-50:#F0FBF0;--gr-100:#D4F5D2;--text:#1A1A1A;--text-lt:#6B7280;--border:#E5E7EB;--bg:#F8F9FA;--font:'Segoe UI',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);color:var(--text);background:var(--bg);min-height:100vh;display:flex;flex-direction:column}
+a{text-decoration:none;color:inherit}
+.tribar{height:5px;background:linear-gradient(90deg,var(--sf-500) 33.33%,#fff 33.33%,#fff 66.66%,var(--gr-500) 66.66%)}
+.nav{background:#fff;border-bottom:1px solid var(--border);padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between}
+.nav-brand img{height:36px}
+main{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 20px}
+.card{background:#fff;border-radius:20px;box-shadow:0 8px 40px rgba(0,0,0,.09);padding:40px 32px;max-width:520px;width:100%;text-align:center}
+.icon{width:80px;height:80px;border-radius:50%;background:#fef2f2;border:3px solid #ef4444;display:flex;align-items:center;justify-content:center;font-size:38px;margin:0 auto 20px}
+h1{font-size:24px;font-weight:900;color:#991b1b;margin-bottom:8px}
+.sub{font-size:14px;color:var(--text-lt);margin-bottom:24px;line-height:1.7}
+.info-box{background:#fef2f2;border:1px solid #fca5a5;border-radius:10px;padding:16px 20px;margin-bottom:24px;text-align:left;font-size:13px;color:#991b1b}
+.info-box strong{display:block;margin-bottom:4px;font-size:14px}
+.reason-row{display:flex;justify-content:space-between;padding:4px 0;font-size:13px}
+.note{background:var(--gr-50);border:1px solid var(--gr-100);border-radius:8px;padding:14px 16px;font-size:13px;color:#374151;line-height:1.6;margin-bottom:24px;text-align:left}
+.actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn-primary{background:var(--gr-800);color:#fff;border:none;padding:13px 24px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block;transition:.2s}
+.btn-primary:hover{background:var(--gr-700)}
+.btn-outline{background:transparent;color:var(--gr-700);border:2px solid var(--gr-500);padding:13px 24px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block;transition:.2s}
+.help{font-size:12px;color:var(--text-lt);margin-top:20px}
+.help a{color:var(--gr-700);font-weight:600}
+</style>
+</head>
+<body>
+<div class="tribar"></div>
+<nav class="nav">
+  <a class="nav-brand" href="/"><img src="/assets/logo.png" alt="SatLegal" onerror="this.style.display='none'"/></a>
+  <a href="/" style="font-size:13px;color:var(--gr-700);font-weight:600">← Back to Home</a>
+</nav>
+
+<main>
+  <div class="card">
+    <div class="icon">❌</div>
+    <h1>Payment Failed</h1>
+    <p class="sub" id="subMsg">Your payment could not be processed. No money has been deducted — please try again.</p>
+
+    <div class="info-box" id="infoBox" style="display:none">
+      <strong>Transaction Details</strong>
+      <div class="reason-row"><span>Order ID</span><span id="orderIdDisplay" style="font-family:monospace">—</span></div>
+      <div class="reason-row"><span>Status</span><span id="statusDisplay">—</span></div>
+    </div>
+
+    <div class="note">
+      💡 <strong>What to do next:</strong> If your bank account was debited, the amount will be automatically refunded within <strong>5–7 business days</strong> by your bank. If you need help, contact us at <a href="mailto:support@satlegal.in" style="color:var(--gr-700);font-weight:600">support@satlegal.in</a>.
+    </div>
+
+    <div class="actions">
+      <a class="btn-primary" href="/">🔄 Try Again</a>
+      <a class="btn-outline" href="mailto:support@satlegal.in">✉️ Contact Support</a>
+    </div>
+
+    <p class="help">Having trouble? Write to us at <a href="mailto:support@satlegal.in">support@satlegal.in</a> with your Order ID and we'll help immediately.</p>
+  </div>
+</main>
+
+<script>
+const sp = new URLSearchParams(location.search);
+const orderId = sp.get('orderId') || '';
+const status  = sp.get('status')  || '';
+const reason  = sp.get('reason')  || '';
+
+if (orderId || status) {
+  document.getElementById('infoBox').style.display = 'block';
+  document.getElementById('orderIdDisplay').textContent = orderId || '—';
+  document.getElementById('statusDisplay').textContent  = status  || '—';
+}
+
+const REASON_MSG = {
+  invalid:      'Payment verification failed — please try again or contact support.',
+  config:       'Payment gateway configuration error. Please contact support@satlegal.in.',
+  server_error: 'A server error occurred. Please try again or contact support.',
+};
+if (reason && REASON_MSG[reason]) {
+  document.getElementById('subMsg').textContent = REASON_MSG[reason];
+}
+
+if(typeof gtag==='function') gtag('event','payment_failed',{orderId,status:status||reason||'unknown'});
+</script>
+</body>
+</html>
