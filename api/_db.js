@@ -68,7 +68,11 @@ async function connectDB() {
   if (!cached.promise) {
     const uri = process.env.MONGODB_URI;
     if (!uri) throw new Error('MONGODB_URI environment variable is not set');
-    cached.promise = mongoose.connect(uri, { bufferCommands: false })
+    // Staging isolation: set MONGODB_DB_NAME (Preview env only) to use a separate
+    // database on the same cluster. Unset in Production → behaviour unchanged.
+    const opts = { bufferCommands: false };
+    if (process.env.MONGODB_DB_NAME) opts.dbName = process.env.MONGODB_DB_NAME;
+    cached.promise = mongoose.connect(uri, opts)
       .then(m => m)
       .catch(err => { cached.promise = null; throw err; });
   }
