@@ -147,13 +147,13 @@ main{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:4
 
       <button class="btn-pay" id="payBtn" onclick="initiatePayment()">
         <span id="payBtnSpinner" class="btn-pay-spin"></span>
-        <span id="payBtnText">🔒 Pay ₹499 via Razorpay</span>
+        <span id="payBtnText">🔒 Pay ₹499 via PayU</span>
       </button>
 
       <div class="pay-secure-note">
         <span>🔒 256-bit SSL</span>
         <span>🇮🇳 PCI DSS Compliant</span>
-        <span>✅ Razorpay Secured</span>
+        <span>✅ PayU Secured</span>
       </div>
     </div>
 
@@ -207,8 +207,6 @@ main{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:4
   </div>
 </main>
 
-<!-- Razorpay SDK -->
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
 // Read params
 const params=new URLSearchParams(location.search);
@@ -233,7 +231,7 @@ function updateOrderSummary(){
   document.getElementById('osSubtotal').textContent='₹'+amt;
   document.getElementById('osGst').textContent='included';
   document.getElementById('osTotal').textContent='₹'+amt;
-  document.getElementById('payBtnText').textContent=`🔒 Pay ₹${amt} via Razorpay`;
+  document.getElementById('payBtnText').textContent=`🔒 Pay ₹${amt} via PayU`;
   if(plan==='consult'){
     document.getElementById('osFeatures').innerHTML=`
       <div class="os-what-title">What You Get</div>
@@ -258,53 +256,27 @@ function switchPlan(p){
 if(plan==='consult'){switchPlan('consult')}
 else{updateOrderSummary()}
 
-// ── Razorpay integration ──
-const RAZORPAY_KEY='rzp_test_REPLACE_WITH_LIVE_KEY'; // replace with live key before going live
-
-function initiatePayment(){
+// ── PayU hosted checkout (server creates the order + signed hash) ──
+async function initiatePayment(){
   const btn=document.getElementById('payBtn');
   const spin=document.getElementById('payBtnSpinner');
   const txt=document.getElementById('payBtnText');
-  btn.disabled=true;
-  spin.style.display='block';
-  txt.textContent='Processing...';
-
-  // In production: call your backend to create a Razorpay order
-  // For now we'll use the Razorpay client-side flow directly
-  // Replace RAZORPAY_KEY with your actual key from the Razorpay Dashboard
-  const options={
-    key:RAZORPAY_KEY,
-    amount:amt*100, // in paise
-    currency:'INR',
-    name:'SatLegal',
-    description:plan==='consult'?'Expert Legal Consultation (30 min)':'Digital Legal Report',
-    image:'assets/logo.png',
-    prefill:{
-      name:user.name||'',
-      email:user.email||'',
-      contact:user.phone||''
-    },
-    notes:{plan,uid,caseType:(pendingReport.laws||[])[0]?.caseType||''},
-    theme:{color:'#FF9933'},
-    handler:function(response){
-      onPaymentSuccess(response);
-    },
-    modal:{
-      ondismiss:function(){
-        btn.disabled=false;spin.style.display='none';
-        txt.textContent=`🔒 Pay ₹${amt} via Razorpay`;
-      }
-    }
-  };
-
-  // For demo/test mode, simulate payment success if key is placeholder
-  if(RAZORPAY_KEY.includes('REPLACE')){
-    setTimeout(()=>onPaymentSuccess({razorpay_payment_id:'DEMO_'+Date.now(),razorpay_order_id:'ORDER_DEMO',razorpay_signature:'demo_sig'}),800);
-    return;
-  }
-
-  const rzp=new Razorpay(options);
-  rzp.open();
+  const reset=()=>{btn.disabled=false;spin.style.display='none';txt.textContent=`🔒 Pay ₹${amt} via PayU`;};
+  btn.disabled=true; spin.style.display='block'; txt.textContent='Processing...';
+  try{
+    const tok=localStorage.getItem('sl_token')||localStorage.getItem('sl_auth_token')||'';
+    if(!user.email){ alert('Please sign in first so we can send your payment confirmation.'); location.href='/'; return; }
+    const r=await fetch('/api/payment/create',{
+      method:'POST',
+      headers:{'Content-Type':'application/json',...(tok?{'Authorization':'Bearer '+tok}:{})},
+      body:JSON.stringify({type:plan==='consult'?'consultation':'report',name:user.name||'',email:user.email||'',phone:user.phone||''})
+    });
+    const data=await r.json();
+    if(data.success&&data.payuParams){
+      sessionStorage.setItem('sl_payu_params',JSON.stringify(data.payuParams));
+      location.href='/payment/qr.html';
+    } else { alert(data.message||'Could not start payment. Please try again.'); reset(); }
+  }catch(e){ alert('Network error. Please try again.'); reset(); }
 }
 
 function onPaymentSuccess(response){

@@ -1083,29 +1083,18 @@ tbody tr:last-child td { border-bottom: none; }
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
 
-        <!-- Payment: Razorpay -->
+        <!-- Payment: PayU -->
         <div class="card">
           <div class="card-header" style="display:flex;align-items:center;justify-content:space-between">
-            <span class="card-title">💳 Razorpay (Payments)</span>
-            <label class="tog-wrap"><input type="checkbox" id="tog-razorpay" checked onchange="saveIntegration('razorpay','enabled',this.checked)"><span class="tog-slider"></span></label>
+            <span class="card-title">💳 PayU (Payments)</span>
           </div>
-          <div style="padding:16px">
-            <div class="form-group">
-              <label style="font-size:12px">Key ID</label>
-              <input type="text" id="int-rz-key" class="form-control" style="font-size:13px" placeholder="rzp_live_xxxxxxxxxxxx" oninput="saveIntegration('razorpay','keyId',this.value)"/>
-            </div>
-            <div class="form-group">
-              <label style="font-size:12px">Key Secret <span style="color:var(--text-light)">(stored server-side only)</span></label>
-              <input type="password" id="int-rz-secret" class="form-control" style="font-size:13px" placeholder="••••••••••••••••" oninput="saveIntegration('razorpay','secret',this.value)"/>
-            </div>
-            <div class="form-group">
-              <label style="font-size:12px">Mode</label>
-              <select id="int-rz-mode" class="form-control" style="font-size:13px" onchange="saveIntegration('razorpay','mode',this.value)">
-                <option value="test">Test Mode</option>
-                <option value="live">Live Mode</option>
-              </select>
-            </div>
-            <div style="font-size:11px;color:var(--text-light);background:var(--bg-light);padding:8px;border-radius:6px">ℹ️ Key ID is used client-side. Secret must be set in your backend <code>.env</code> as <code>RAZORPAY_SECRET</code>.</div>
+          <div style="padding:16px;font-size:13px;color:var(--text)">
+            <p style="margin:0 0 10px">Payments run through PayU hosted checkout. Credentials are read from Vercel environment variables, not from this screen.</p>
+            <ul style="margin:0 0 12px 18px;padding:0;line-height:1.8">
+              <li><code>PAYU_KEY</code> &amp; <code>PAYU_SALT</code> — Merchant key and salt</li>
+              <li><code>PAYU_MODE</code> — <code>test</code> or <code>live</code></li>
+            </ul>
+            <a href="admin-cms.html" style="font-weight:700;color:#138808">Open live PayU status →</a>
           </div>
         </div>
 
@@ -1178,19 +1167,19 @@ tbody tr:last-child td { border-bottom: none; }
           </div>
         </div>
 
-        <!-- Razorpay Webhook -->
+        <!-- PayU callbacks -->
         <div class="card">
           <div class="card-header"><span class="card-title">🔗 Webhook Endpoints</span></div>
           <div style="padding:16px">
-            <p style="font-size:12px;color:var(--text-light);margin-bottom:12px">Configure these URLs in your Razorpay dashboard under Webhooks.</p>
+            <p style="font-size:12px;color:var(--text-light);margin-bottom:12px">PayU sends the customer back to these URLs automatically with every payment — no webhook setup is needed. Share them with PayU support only if asked.</p>
             <div class="form-group">
-              <label style="font-size:12px">Payment Webhook</label>
+              <label style="font-size:12px">Success return URL</label>
               <div style="display:flex;gap:6px">
                 <input type="text" class="form-control" style="font-size:12px;font-family:monospace" id="webhookUrl" readonly/>
                 <button onclick="copyWebhook()" class="btn btn-outline btn-sm">Copy</button>
               </div>
             </div>
-            <div style="font-size:11px;color:var(--text-light);margin-top:8px">Events: <code>payment.captured</code>, <code>payment.failed</code>, <code>refund.created</code></div>
+            <div style="font-size:11px;color:var(--text-light);margin-top:8px">Failure return URL: <code>/api/payment/callback/failure</code> · Hash-verified on the server</div>
           </div>
         </div>
 
@@ -1253,7 +1242,7 @@ tbody tr:last-child td { border-bottom: none; }
                 <label class="tog-wrap"><input type="checkbox" id="flag-lawyers" onchange="saveFlag('lawyerModule',this.checked)"><span class="tog-slider"></span></label>
               </div>
               <div style="display:flex;align-items:center;justify-content:space-between">
-                <div><div style="font-size:13px;font-weight:600">Payment Gateway</div><div style="font-size:11px;color:var(--text-light)">Enable Razorpay checkout</div></div>
+                <div><div style="font-size:13px;font-weight:600">Payment Gateway</div><div style="font-size:11px;color:var(--text-light)">Enable PayU checkout</div></div>
                 <label class="tog-wrap"><input type="checkbox" id="flag-payment" checked onchange="saveFlag('paymentGateway',this.checked)"><span class="tog-slider"></span></label>
               </div>
               <div style="display:flex;align-items:center;justify-content:space-between">
@@ -1804,7 +1793,7 @@ function loadIntegrations() {
   if (document.getElementById('int-ga-id'))    document.getElementById('int-ga-id').value = ga.measurementId || '';
   // Webhook URL
   const wh = document.getElementById('webhookUrl');
-  if (wh) wh.value = (location.origin || 'https://satlegal.in') + '/api/payment/webhook';
+  if (wh) wh.value = (location.origin || 'https://satlegal.in') + '/api/payment/callback/success';
 }
 
 function loadCustomization() {

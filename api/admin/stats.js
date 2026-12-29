@@ -158,6 +158,46 @@ module.exports = async function handler(req, res) {
 
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
 
+  // Route: ?action=payu → PayU configuration status (booleans/hints only — never secrets)
+  if (req.query.action === 'payu') {
+    try {
+      const key  = process.env.PAYU_KEY  || '';
+      const salt = process.env.PAYU_SALT || '';
+      const mode = (process.env.PAYU_MODE || 'live') === 'test' ? 'test' : 'live';
+      const host = req.headers['x-forwarded-host'] || req.headers.host || 'satlegal.in';
+      const base = `https://${host}`;
+      let counts = { total: 0, verified: 0, pending: 0, rejected: 0 }, last = null;
+      try {
+        await connectDB();
+        const { Payment } = getModels();
+        const [total, verified, pending, rejected, latest] = await Promise.all([
+          Payment.countDocuments({}),
+          Payment.countDocuments({ status: 'verified' }),
+          Payment.countDocuments({ status: 'pending' }),
+          Payment.countDocuments({ status: 'rejected' }),
+          Payment.findOne({}).sort({ createdAt: -1 }).select('orderId status amount createdAt').lean()
+        ]);
+        counts = { total, verified, pending, rejected }; last = latest;
+      } catch (e) { /* DB optional for the status card */ }
+      return res.json({
+        success: true,
+        payu: {
+          configured: !!(key && salt),
+          keySet: !!key, saltSet: !!salt,
+          keyHint: key ? '••••' + key.slice(-3) : '',
+          mode,
+          endpoint: mode === 'test' ? 'https://test.payu.in/_payment' : 'https://secure.payu.in/_payment',
+          successUrl: `${base}/api/payment/callback/success`,
+          failureUrl: `${base}/api/payment/callback/failure`,
+          emailConfigured: !!process.env.RESEND_API_KEY
+        },
+        counts, last
+      });
+    } catch (err) {
+      return res.status(500).json({ success: false, message: err.message });
+    }
+  }
+
   // Route: ?action=unmapped → coverage-gap form submissions
   if (req.query.action === 'unmapped') {
     try {

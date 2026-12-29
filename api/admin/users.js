@@ -198,7 +198,9 @@ module.exports = async function handler(req, res) {
   if (reqPath === '/api/auth/login') {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
     // Check credentials BEFORE rate limiting — blank-body probes should not consume rate limit slots
-    const { email, password } = req.body || {};
+    // Frontend sends `userId` (email OR 10-digit mobile); older clients send `email`.
+    const { email: emailRaw, userId: loginId, password } = req.body || {};
+    const email = String(emailRaw || loginId || '').trim();
     if (!email || !password) {
       return res.status(400).json({ success: false, message: 'Email and password required' });
     }
@@ -209,7 +211,11 @@ module.exports = async function handler(req, res) {
     try {
       await connectDB();
       const { User } = getModels();
-      const user = await User.findOne({ email: String(email).toLowerCase() });
+      // Look up by email, or by mobile number when the ID has no "@" (read-only query on existing fields)
+      const _digits = String(email).replace(/\D/g, '');
+      const user = email.includes('@')
+        ? await User.findOne({ email: email.toLowerCase() })
+        : (_digits.length >= 10 ? await User.findOne({ phone: _digits.slice(-10) }) : null);
       if (!user || !verifyPassword(password, user.password)) {
         return res.status(401).json({ success: false, message: 'Invalid email or password' });
       }

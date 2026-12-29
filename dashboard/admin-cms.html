@@ -2121,70 +2121,47 @@ document.addEventListener('DOMContentLoaded',function(){
       <div class="breadcrumb">CMS <span>›</span> <span>Integrations</span> <span>›</span> <span>Payment Settings</span></div>
       <div class="panel-header">
         <div class="panel-title"><span class="icon">💳</span> Payment Settings</div>
-        <button class="btn btn-primary" onclick="savePaymentSettings()">💾 Save Settings</button>
+        <button class="btn btn-primary" onclick="loadPaymentSettings()">🔄 Refresh status</button>
       </div>
 
       <div style="max-width:700px">
 
-        <!-- Razorpay Integration Card -->
+        <!-- PayU Integration Card -->
         <div class="card" style="margin-bottom:24px">
           <div class="card-header" style="display:flex;align-items:center;gap:12px">
-            <div style="width:40px;height:40px;background:linear-gradient(135deg,#072654,#1565C0);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px">💳</div>
+            <div style="width:40px;height:40px;background:linear-gradient(135deg,#0d3d0d,#1a6b1a);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px">💳</div>
             <div>
-              <div style="font-size:16px;font-weight:800;color:var(--dark)">Razorpay Integration</div>
-              <div style="font-size:12px;color:var(--text-light)">India's leading payment gateway — UPI, Cards, Net Banking, Wallets</div>
+              <div style="font-size:16px;font-weight:800;color:var(--dark)">PayU Integration</div>
+              <div style="font-size:12px;color:var(--text-light)">UPI, Cards, Net Banking, Wallets — hosted PayU checkout</div>
             </div>
-            <div id="razorpayStatusBadge" style="margin-left:auto;font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;background:#FEF3C7;color:#92400E">⚠️ Not Configured</div>
+            <div id="payuStatusBadge" style="margin-left:auto;font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;background:#FEF3C7;color:#92400E">Checking…</div>
           </div>
           <div class="card-body" style="padding-top:20px">
 
             <div style="background:#FFF8E1;border:1px solid #FFE082;border-radius:8px;padding:12px 16px;margin-bottom:20px;font-size:12px;color:#5D4037">
-              <strong>🔑 How to get your keys:</strong> Log in to <a href="https://dashboard.razorpay.com/" target="_blank" style="color:#1565C0">dashboard.razorpay.com</a> → Settings → API Keys → Generate Test Key (for testing) or Live Key (for production). Keep your Key Secret private — it is masked here and never exposed to users.
+              <strong>🔑 How to configure:</strong> Get your Merchant Key and Salt from the <a href="https://onboarding.payu.in/app/account" target="_blank" rel="noopener" style="color:#1565C0">PayU dashboard</a> (Test and Live keys are different). Add them in <strong>Vercel → Project → Settings → Environment Variables</strong>, then redeploy. This page only <em>reads</em> the live status — it never stores or shows secrets.
             </div>
 
-            <div class="form-group" style="margin-bottom:16px">
-              <label class="form-label" for="ps-key-id">Razorpay Key ID <span style="color:var(--danger)">*</span></label>
-              <input type="text" id="ps-key-id" class="form-input" placeholder="rzp_test_xxxxxxxxxxxx or rzp_live_xxxxxxxxxxxx" autocomplete="off" oninput="onPaymentKeyChange()">
-              <div style="font-size:11px;color:var(--text-light);margin-top:4px">Starts with <code>rzp_test_</code> (test mode) or <code>rzp_live_</code> (live mode)</div>
-            </div>
-
-            <div class="form-group" style="margin-bottom:16px">
-              <label class="form-label">Razorpay Key Secret</label>
-              <div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:8px;padding:12px 16px;font-size:12px;color:#991B1B">
-                🔒 <strong>Never enter your Key Secret here.</strong> The secret must be stored in <strong>Vercel Environment Variables</strong> only (as <code>RAZORPAY_SECRET</code>). Add it at: Vercel Dashboard → Your Project → Settings → Environment Variables. The secret is used server-side only for signature verification and never enters the browser.
-              </div>
-            </div>
-
-            <div class="form-group" style="margin-bottom:20px">
-              <label class="form-label">Mode</label>
-              <div style="display:flex;gap:12px;margin-top:6px">
-                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px">
-                  <input type="radio" name="ps-mode" id="ps-mode-test" value="test" checked> Test Mode (sandbox)
-                </label>
-                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px">
-                  <input type="radio" name="ps-mode" id="ps-mode-live" value="live"> Live Mode (real payments)
-                </label>
-              </div>
+            <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:16px">
+              <div style="font-size:12px;font-weight:700;color:var(--dark);margin-bottom:10px">Required Vercel environment variables</div>
+              <table style="width:100%;font-size:12px;border-collapse:collapse">
+                <tr><td style="padding:5px 0"><code>PAYU_KEY</code></td><td id="ps-v-key" style="text-align:right">—</td></tr>
+                <tr><td style="padding:5px 0"><code>PAYU_SALT</code></td><td id="ps-v-salt" style="text-align:right">—</td></tr>
+                <tr><td style="padding:5px 0"><code>PAYU_MODE</code> <span style="color:var(--text-light)">(test | live)</span></td><td id="ps-v-mode" style="text-align:right">—</td></tr>
+                <tr><td style="padding:5px 0"><code>RESEND_API_KEY</code> <span style="color:var(--text-light)">(payment emails)</span></td><td id="ps-v-mail" style="text-align:right">—</td></tr>
+              </table>
             </div>
 
             <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:20px">
-              <div style="font-size:12px;font-weight:700;color:var(--dark);margin-bottom:10px">💰 Payment Amounts</div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-                <div>
-                  <label class="form-label" for="ps-amt-report" style="font-size:11px">Report Price (₹)</label>
-                  <input type="number" id="ps-amt-report" class="form-input" value="499" min="1" style="font-size:13px;padding:8px 10px">
-                </div>
-                <div>
-                  <label class="form-label" for="ps-amt-consult" style="font-size:11px">Consultation Price (₹)</label>
-                  <input type="number" id="ps-amt-consult" class="form-input" value="2500" min="1" style="font-size:13px;padding:8px 10px">
-                </div>
-              </div>
+              <div style="font-size:12px;font-weight:700;color:var(--dark);margin-bottom:6px">Callback URLs (PayU receives these automatically with each payment)</div>
+              <div style="font-size:11px;color:var(--text-light);margin-bottom:8px">No webhook setup is needed. If PayU support asks for your return URLs, give them these:</div>
+              <div style="display:flex;gap:6px;margin-bottom:6px"><input type="text" id="ps-surl" class="form-input" readonly style="font-size:12px;font-family:monospace;padding:6px 8px"><button class="btn btn-secondary" onclick="copyPsUrl('ps-surl')">Copy</button></div>
+              <div style="display:flex;gap:6px"><input type="text" id="ps-furl" class="form-input" readonly style="font-size:12px;font-family:monospace;padding:6px 8px"><button class="btn btn-secondary" onclick="copyPsUrl('ps-furl')">Copy</button></div>
             </div>
 
             <div style="display:flex;gap:10px;flex-wrap:wrap">
-              <button class="btn btn-primary" onclick="savePaymentSettings()">💾 Save Settings</button>
-              <button class="btn btn-secondary" onclick="testRazorpayConnection()" id="ps-test-btn" disabled>🔬 Test Connection</button>
-              <button class="btn btn-secondary" onclick="clearPaymentSettings()" style="color:var(--danger);border-color:var(--danger)">🗑️ Clear Keys</button>
+              <button class="btn btn-primary" onclick="loadPaymentSettings()">🔄 Refresh status</button>
+              <a class="btn btn-secondary" href="/admin/payments.html" style="text-decoration:none">📒 View payments</a>
             </div>
 
             <div id="ps-status-msg" style="margin-top:14px;font-size:13px;display:none"></div>
@@ -4434,7 +4411,7 @@ function seedDemoData() {
   const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36';
   const demoAudit = [
     {ts:daysAgo(0.01),action:'login_success',detail:'Admin login — IP 103.21.58.12',ua},
-    {ts:daysAgo(0.5),action:'payment_completed',detail:'Razorpay payment ₹499 — Order RZP_9871234560 — User priya.sharma@gmail.com',ua},
+    {ts:daysAgo(0.5),action:'payment_completed',detail:'PayU payment ₹499 — Order RZP_9871234560 — User priya.sharma@gmail.com',ua},
     {ts:daysAgo(1),action:'report_generated',detail:'Legal report generated — Case SL-2024-0012 — Laws: Rent Control, TPA',ua},
     {ts:daysAgo(1.2),action:'login_success',detail:'Admin login — IP 49.36.112.88',ua},
     {ts:daysAgo(2),action:'user_signup',detail:'New user registered — meera.pillai@gmail.com — Mobile signup',ua},
@@ -4442,13 +4419,13 @@ function seedDemoData() {
     {ts:daysAgo(3),action:'consultation_booked',detail:'Consultation booked with Sharma & Associates — ₹2500 — User meera.pillai@gmail.com',ua},
     {ts:daysAgo(4),action:'login_failed',detail:'Failed login attempt — Username: admin — IP 185.220.101.44',ua},
     {ts:daysAgo(4.1),action:'login_blocked',detail:'IP 185.220.101.44 blocked after 3 failed attempts',ua},
-    {ts:daysAgo(5),action:'payment_completed',detail:'Razorpay payment ₹499 — Order RZP_9955667788 — User suresh.nair@gmail.com',ua},
+    {ts:daysAgo(5),action:'payment_completed',detail:'PayU payment ₹499 — Order RZP_9955667788 — User suresh.nair@gmail.com',ua},
     {ts:daysAgo(6),action:'report_generated',detail:'Legal report generated — Case SL-2024-0009 — Laws: Negotiable Instruments Act',ua},
     {ts:daysAgo(7),action:'user_signup',detail:'New user registered — rajesh.kumar@outlook.com — Desktop signup',ua},
     {ts:daysAgo(8),action:'query_submitted',detail:'Legal query submitted — "property dispute brother ancestral land" — 4 laws matched',ua},
     {ts:daysAgo(10),action:'law_firm_assigned',detail:'Law firm Gupta Legal LLP assigned to Case SL-2024-0007 — Property dispute',ua},
     {ts:daysAgo(12),action:'login_success',detail:'Admin login — IP 27.57.119.33',ua},
-    {ts:daysAgo(14),action:'payment_completed',detail:'Razorpay payment ₹2500 — Consultation Order CONS_9821234567 — User anita.mehta@yahoo.com',ua},
+    {ts:daysAgo(14),action:'payment_completed',detail:'PayU payment ₹2500 — Consultation Order CONS_9821234567 — User anita.mehta@yahoo.com',ua},
     {ts:daysAgo(16),action:'user_signup',detail:'New user registered — anita.mehta@yahoo.com — Mobile signup',ua},
     {ts:daysAgo(18),action:'config_changed',detail:'Admin updated Flow Configurator — paymentRequired: true, freeQueryLimit: 3',ua},
     {ts:daysAgo(21),action:'cms_saved',detail:'Admin saved CMS content — Hero section updated',ua},
@@ -4758,157 +4735,68 @@ function showAdminToast(msg) {
 // ══════════════════════════════════════════════════════════════
 // PAYMENT SETTINGS PANEL
 // ══════════════════════════════════════════════════════════════
-const PS_KEY_ID   = 'sl_razorpay_key_id';
-const PS_KEY_SEC  = 'sl_razorpay_key_secret';
-const PS_MODE_KEY = 'sl_razorpay_mode';
-const PS_PRICES   = 'sl_payment_prices';
+function _psTok(){ try{ return _getToken(); }catch(e){ return ''; } }
 
-function loadPaymentSettings() {
-  // Purge any Key Secret previously stored in localStorage (security fix — secret belongs in Vercel env vars only)
-  localStorage.removeItem(PS_KEY_SEC);
-  const keyId  = localStorage.getItem(PS_KEY_ID)  || '';
-  const keySec = '';
-  const mode   = localStorage.getItem(PS_MODE_KEY) || 'test';
-  const prices = JSON.parse(localStorage.getItem(PS_PRICES) || '{}');
-
-  const idEl  = document.getElementById('ps-key-id');
-  const secEl = document.getElementById('ps-key-secret');
-  const modeT = document.getElementById('ps-mode-test');
-  const modeL = document.getElementById('ps-mode-live');
-  const amtR  = document.getElementById('ps-amt-report');
-  const amtC  = document.getElementById('ps-amt-consult');
-
-  if (idEl)  idEl.value  = keyId;
-  if (secEl) secEl.value = keySec ? '••••••••••••••••' : '';
-  if (modeT) modeT.checked = mode === 'test';
-  if (modeL) modeL.checked = mode === 'live';
-  if (amtR)  amtR.value  = prices.report  || 499;
-  if (amtC)  amtC.value  = prices.consult || 2500;
-
-  const testBtn = document.getElementById('ps-test-btn');
-  if (testBtn) testBtn.disabled = !keyId;
-
-  updateRazorpayStatusBadge(keyId, mode);
-  renderPaymentStatusDetail(keyId, mode, prices);
+function _psPill(ok, yes, no){
+  return ok ? '<span style="color:#065F46;font-weight:700">✅ '+yes+'</span>'
+            : '<span style="color:#991B1B;font-weight:700">❌ '+no+'</span>';
 }
 
-function onPaymentKeyChange() {
-  const keyId = (document.getElementById('ps-key-id')||{}).value || '';
-  const testBtn = document.getElementById('ps-test-btn');
-  if (testBtn) testBtn.disabled = !keyId.trim();
-  updateRazorpayStatusBadge(keyId.trim(), document.querySelector('input[name="ps-mode"]:checked')?.value || 'test');
-}
-
-function updateRazorpayStatusBadge(keyId, mode) {
-  const badge = document.getElementById('razorpayStatusBadge');
-  if (!badge) return;
-  if (!keyId) {
-    badge.style.background = '#FEF3C7'; badge.style.color = '#92400E';
-    badge.textContent = '⚠️ Not Configured';
-  } else if (mode === 'live') {
-    badge.style.background = '#D1FAE5'; badge.style.color = '#065F46';
-    badge.textContent = '🟢 Live Mode';
-  } else {
-    badge.style.background = '#DBEAFE'; badge.style.color = '#1E40AF';
-    badge.textContent = '🔵 Test Mode';
+async function loadPaymentSettings() {
+  // Old versions kept a Razorpay key in this browser only — remove leftovers
+  ['sl_razorpay_key_id','sl_razorpay_key_secret','sl_razorpay_mode'].forEach(k=>localStorage.removeItem(k));
+  const badge = document.getElementById('payuStatusBadge');
+  const tok = _psTok();
+  if (!tok) { if(badge){badge.textContent='Not signed in';} showPsMsg('Please log in as admin to see payment status.','warn'); return; }
+  try {
+    const r = await fetch(_apiUrl('/api/admin/stats?action=payu'), { headers:{ 'Authorization':'Bearer '+tok } });
+    if (r.status === 401) { showPsMsg('Admin session expired — log out and log in again.','error'); return; }
+    const d = await r.json();
+    if (!d.success) throw new Error(d.message || 'Request failed');
+    renderPayuStatus(d);
+  } catch (e) {
+    if (badge) { badge.style.background='#FEE2E2'; badge.style.color='#991B1B'; badge.textContent='❌ Status unavailable'; }
+    showPsMsg('Could not load status: '+e.message,'error');
   }
 }
 
-function renderPaymentStatusDetail(keyId, mode, prices) {
+function renderPayuStatus(d) {
+  const p = d.payu, c = d.counts || {};
+  const badge = document.getElementById('payuStatusBadge');
+  if (badge) {
+    if (!p.configured)          { badge.style.background='#FEF3C7'; badge.style.color='#92400E'; badge.textContent='⚠️ Not Configured'; }
+    else if (p.mode === 'live') { badge.style.background='#D1FAE5'; badge.style.color='#065F46'; badge.textContent='🟢 Live Mode'; }
+    else                        { badge.style.background='#DBEAFE'; badge.style.color='#1E40AF'; badge.textContent='🔵 Test Mode'; }
+  }
+  const set = (id, html) => { const el=document.getElementById(id); if(el) el.innerHTML = html; };
+  set('ps-v-key',  _psPill(p.keySet,  'Set ('+p.keyHint+')', 'Missing'));
+  set('ps-v-salt', _psPill(p.saltSet, 'Set', 'Missing'));
+  set('ps-v-mode', p.mode === 'live'
+      ? '<span style="color:#065F46;font-weight:700">🟢 live</span> <span style="color:var(--text-light)">(real money)</span>'
+      : '<span style="color:#1E40AF;font-weight:700">🔵 test</span> <span style="color:var(--text-light)">(sandbox)</span>');
+  set('ps-v-mail', _psPill(p.emailConfigured, 'Set', 'Missing — confirmation emails are skipped'));
+  const su = document.getElementById('ps-surl'), fu = document.getElementById('ps-furl');
+  if (su) su.value = p.successUrl; if (fu) fu.value = p.failureUrl;
+
   const el = document.getElementById('ps-status-detail');
-  if (!el) return;
-  if (!keyId) {
-    el.innerHTML = '<div style="padding:16px;background:#FFF8E1;border:1px solid #FFE082;border-radius:8px;font-size:13px;color:#5D4037">' +
-      '<strong>❌ Razorpay not configured.</strong> Enter your Key ID above and click Save. ' +
-      'Without a key, the payment flow will fall back to showing the report inline (demo mode).</div>';
-    return;
+  if (el) {
+    const last = d.last ? (d.last.orderId+' · ₹'+d.last.amount+' · '+d.last.status) : 'No orders yet';
+    const tile = (label, val) => '<div style="background:var(--bg);border-radius:8px;padding:12px;border:1px solid var(--border)"><div style="font-size:10px;color:var(--text-light);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px">'+label+'</div><div style="font-size:13px;font-weight:700;color:var(--dark);word-break:break-all">'+val+'</div></div>';
+    el.innerHTML =
+      (p.configured ? '' : '<div style="padding:12px 14px;background:#FFF8E1;border:1px solid #FFE082;border-radius:8px;font-size:13px;color:#5D4037;margin-bottom:12px"><strong>❌ PayU is not configured.</strong> Add <code>PAYU_KEY</code> and <code>PAYU_SALT</code> in Vercel and redeploy. Until then checkout returns a “gateway not configured” message.</div>') +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">' +
+        tile('Checkout endpoint', p.endpoint.replace('https://','')) +
+        tile('Orders (all)', c.total||0) + tile('Paid / verified', c.verified||0) +
+        tile('Pending', c.pending||0) + tile('Failed', c.rejected||0) +
+        tile('Latest order', last) +
+      '</div>' +
+      '<div style="margin-top:12px;font-size:12px;color:#991B1B;background:#FEF2F2;border-radius:6px;padding:8px 10px">🔒 Merchant Key and Salt live in Vercel Environment Variables only. Prices are set in <code>api/sales.js</code> (PRICES): Report ₹499, Consultation ₹2,499.</div>';
   }
-  const maskedKey = keyId.slice(0,8) + '••••' + keyId.slice(-4);
-  el.innerHTML = `
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
-      <div style="background:var(--bg);border-radius:8px;padding:12px;border:1px solid var(--border)">
-        <div style="font-size:10px;color:var(--text-light);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px">Key ID</div>
-        <div style="font-size:13px;font-weight:700;color:var(--dark);word-break:break-all">${maskedKey}</div>
-      </div>
-      <div style="background:var(--bg);border-radius:8px;padding:12px;border:1px solid var(--border)">
-        <div style="font-size:10px;color:var(--text-light);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px">Mode</div>
-        <div style="font-size:13px;font-weight:700;color:${mode==='live'?'#065F46':'#1E40AF'}">${mode==='live'?'🟢 Live':'🔵 Test'}</div>
-      </div>
-      <div style="background:var(--bg);border-radius:8px;padding:12px;border:1px solid var(--border)">
-        <div style="font-size:10px;color:var(--text-light);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px">Report Price</div>
-        <div style="font-size:13px;font-weight:700;color:var(--dark)">₹${prices.report||499}</div>
-      </div>
-      <div style="background:var(--bg);border-radius:8px;padding:12px;border:1px solid var(--border)">
-        <div style="font-size:10px;color:var(--text-light);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px">Consult Price</div>
-        <div style="font-size:13px;font-weight:700;color:var(--dark)">₹${prices.consult||2500}</div>
-      </div>
-    </div>
-    <div style="margin-top:12px;font-size:12px;color:var(--text-light);background:#FEF2F2;border-radius:6px;padding:8px 10px;color:#991B1B">
-      🔒 Key Secret: Store as <code>RAZORPAY_SECRET</code> in Vercel Environment Variables only.
-    </div>`;
 }
 
-function savePaymentSettings() {
-  const keyId  = (document.getElementById('ps-key-id')   ||{}).value||'';
-  const keySecRaw = (document.getElementById('ps-key-secret')||{}).value||'';
-  const mode   = document.querySelector('input[name="ps-mode"]:checked')?.value || 'test';
-  const amtR   = parseInt((document.getElementById('ps-amt-report') ||{}).value||'499',10);
-  const amtC   = parseInt((document.getElementById('ps-amt-consult')||{}).value||'2500',10);
-
-  if (!keyId.trim()) {
-    showPsMsg('❌ Please enter your Razorpay Key ID before saving.','error'); return;
-  }
-  if (!keyId.startsWith('rzp_')) {
-    showPsMsg('❌ Key ID should start with <code>rzp_test_</code> or <code>rzp_live_</code>.','error'); return;
-  }
-
-  localStorage.setItem(PS_KEY_ID, keyId.trim());
-  // Key Secret must NOT be stored in localStorage — set RAZORPAY_SECRET in Vercel env vars only
-  localStorage.removeItem(PS_KEY_SEC);
-  localStorage.setItem(PS_MODE_KEY, mode);
-  localStorage.setItem(PS_PRICES, JSON.stringify({report:amtR, consult:amtC}));
-
-  showPsMsg('✅ Payment settings saved successfully! Razorpay is now active on the checkout flow.','success');
-  updateRazorpayStatusBadge(keyId.trim(), mode);
-  renderPaymentStatusDetail(keyId.trim(), mode, {report:amtR, consult:amtC});
-  const testBtn = document.getElementById('ps-test-btn');
-  if (testBtn) testBtn.disabled = false;
-  // Log
-  appendAuditLog('Payment settings updated','admin','Payment gateway configured — mode: '+mode);
-}
-
-function clearPaymentSettings() {
-  if (!confirm('Clear all Razorpay keys? The payment flow will revert to demo/fallback mode.')) return;
-  localStorage.removeItem(PS_KEY_ID);
-  localStorage.removeItem(PS_KEY_SEC);
-  localStorage.removeItem(PS_MODE_KEY);
-  const idEl = document.getElementById('ps-key-id');
-  const secEl = document.getElementById('ps-key-secret');
-  if (idEl) idEl.value = '';
-  if (secEl) secEl.value = '';
-  showPsMsg('🗑️ Keys cleared. Payment flow reverted to fallback/demo mode.','info');
-  updateRazorpayStatusBadge('','test');
-  renderPaymentStatusDetail('','test',{});
-  appendAuditLog('Payment settings cleared','admin','Razorpay keys removed');
-}
-
-function testRazorpayConnection() {
-  const keyId = localStorage.getItem(PS_KEY_ID)||'';
-  if (!keyId){showPsMsg('❌ Save your Key ID first.','error');return;}
-  showPsMsg('🔬 Loading Razorpay SDK to test…','info');
-  if (!document.getElementById('rzp-sdk-test')){
-    const s=document.createElement('script');
-    s.id='rzp-sdk-test';s.src='https://checkout.razorpay.com/v1/checkout.js';
-    s.onload=()=>{
-      if(window.Razorpay){showPsMsg('✅ Razorpay SDK loaded successfully. Key format looks valid.','success');}
-      else{showPsMsg('❌ Razorpay SDK failed to initialise.','error');}
-    };
-    s.onerror=()=>showPsMsg('❌ Could not load Razorpay SDK. Check your internet connection.','error');
-    document.head.appendChild(s);
-  } else {
-    if(window.Razorpay){showPsMsg('✅ Razorpay SDK already loaded. Key format valid.','success');}
-    else{showPsMsg('❌ Razorpay unavailable.','error');}
-  }
+function copyPsUrl(id) {
+  const el = document.getElementById(id);
+  if (el && el.value) { navigator.clipboard.writeText(el.value); showPsMsg('URL copied.','success'); }
 }
 
 function showPsMsg(html,type) {
